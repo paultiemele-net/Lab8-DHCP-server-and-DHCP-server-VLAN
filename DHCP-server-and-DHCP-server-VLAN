@@ -1,0 +1,97 @@
+! -----------------------------------------------------------
+! Goal:
+! Configure a Router-on-a-Stick topology where the router
+! acts as a DHCP server for two VLANs:
+! VLAN 10 (IT) -> 10.10.10.0/24
+! VLAN 20 (HR) -> 20.20.20.0/24
+! -----------------------------------------------------------
+
+
+! ============================
+! SWITCH CONFIGURATION
+! ============================
+
+! ---- VLAN Creation ----
+vlan 10
+ name IT
+exit
+
+vlan 20
+ name HR
+exit
+
+! ---- Trunk and Access Ports ----
+conf t
+
+! Trunk to the router
+interface e0/0
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+exit
+
+! Access port for PC1 (VLAN 10)
+interface e0/1
+ switchport mode access
+ switchport access vlan 10
+exit
+
+! Access port for PC2 (VLAN 20)
+interface e0/2
+ switchport mode access
+ switchport access vlan 20
+exit
+
+
+! ============================
+! ROUTER CONFIGURATION
+! ============================
+
+conf t
+
+! Physical interface connected to the switch
+interface e0/0
+ no shutdown
+exit
+
+! ---- VLAN 10 Subinterface ----
+interface e0/0.10
+ encapsulation dot1q 10
+ ip address 10.10.10.1 255.255.255.0
+ no shutdown
+exit
+
+! Exclude router interface address from DHCP
+ip dhcp excluded-address 10.10.10.1
+
+! DHCP pool for VLAN 10
+ip dhcp pool DHCP_VLAN10
+ network 10.10.10.0 255.255.255.0
+ default-router 10.10.10.1
+exit
+
+! ---- VLAN 20 Subinterface ----
+interface e0/0.20
+ encapsulation dot1q 20
+ ip address 20.20.20.1 255.255.255.0
+ no shutdown
+exit
+
+! Exclude router interface address
+ip dhcp excluded-address 20.20.20.1
+
+! DHCP pool for VLAN 20
+ip dhcp pool DHCP_VLAN20
+ network 20.20.20.0 255.255.255.0
+ default-router 20.20.20.1
+exit
+
+
+! ============================
+! PC CONFIGURATION
+! ============================
+
+! PC1 (connected to VLAN 10)
+ip dhcp       ! Request an IP automatically
+
+! PC2 (connected to VLAN 20)
+ip dhcp       ! Request an IP automatically
